@@ -1,0 +1,26 @@
+AWS_REGION=ap-northeast-1
+BUCKET=ryowa-terraform-state   # must be globally unique
+
+# 1. Create the bucket
+aws s3api create-bucket \
+  --bucket $BUCKET \
+  --region $AWS_REGION \
+  --create-bucket-configuration LocationConstraint=$AWS_REGION
+
+# 2. Enable versioning (recover from bad state pushes)
+aws s3api put-bucket-versioning \
+  --bucket $BUCKET \
+  --versioning-configuration Status=Enabled
+
+# 3. Encrypt by default
+aws s3api put-bucket-encryption \
+  --bucket $BUCKET \
+  --server-side-encryption-configuration '{
+    "Rules": [{"ApplyServerSideEncryptionByDefault": {"SSEAlgorithm": "aws:kms"}}]
+  }'
+
+# 4. Block all public access
+aws s3api put-public-access-block \
+  --bucket $BUCKET \
+  --public-access-block-configuration \
+  BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
